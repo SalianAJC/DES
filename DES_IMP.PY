@@ -220,6 +220,7 @@ def encryption(pt,rkb,rk):
     #first permutation
     
     pt=hex2bin(pt)
+    pt=permute(pt,initial_perm,64)
     print("After initial perm: ", bin2hex(pt))
     
     #Splitting 
@@ -239,8 +240,9 @@ def encryption(pt,rkb,rk):
         
         for j in range (0,8):
             
-            row= bin2dec(int(xor_x[j * 6] + xor_x[j * 6 + 5]))
-            col= bin2dec(int(xor_x[j*6] + xor_x[j*6+2]+xor_x[j*6+3]+xor_x[j*6+4]))
+            row = bin2dec(int(xor_x[j*6] + xor_x[j*6+5]))
+            col = bin2dec(int(xor_x[j*6+1] + xor_x[j*6+2] +
+							xor_x[j*6+3] + xor_x[j*6+4]))
             
             value= sbox[j][row][col]
             
@@ -249,27 +251,27 @@ def encryption(pt,rkb,rk):
         #Straight D box, rearrange after substitution
         sboxtxt= permute(sboxtxt,per,32)
         
-        #swap
+        new_right=xor(lft,sboxtxt)
+        lft=right
+        right=new_right
         
-        if(i!=15):
-            left,right=right,left
-            print("Round ", i + 1, " ", bin2hex(left),
+        print("Round ", i + 1, " ", bin2hex(lft),
 			" ", bin2hex(right), " ", rk[i])
             
         #combine
         
-        comb= left+right
+    comb= right+lft
         
         
-        #final perm
+    #final perm
         
-        cipher_text = permute(comb, final_perm, 64)
-        return cipher_text
+    cipher_text = permute(comb, final_perm, 64)
+    return cipher_text
             
-plaintxt= "La caca fresca es rica"
-key= ("601e172827684484")
+plaintxt = "0123456789ABCDEF"
+key = "133457799BBCDFF1"
 
-hexed= plaintxt.encode("utf-8").hex()
+hexed= plaintxt
 
 print ((hexed))
 
@@ -283,7 +285,7 @@ keyparity = [57, 49, 41, 33, 25, 17, 9,
 		14, 6, 61, 53, 45, 37, 29,
 		21, 13, 5, 28, 20, 12, 4]
 
-
+key=hex2bin(key)
 key = permute(key, keyparity, 56)
 
 shift_table = [1, 1, 2, 2,
@@ -319,7 +321,7 @@ for i in range (0,16):
     
     
 print("Encryption")
-cipher_text = bin2hex(encryption(pt, rkb, rk))
+cipher_text = bin2hex(encryption(hexed, rkb, rk))
 print("Cipher Text : ", cipher_text)
 
 print("Decryption")
