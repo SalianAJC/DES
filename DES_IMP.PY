@@ -1,6 +1,8 @@
+import time
+
 #Implementation of a DES encryptor
 
-
+#Converter module
 
 def hex2bin(s):
 	mp = {'0': "0000",
@@ -75,7 +77,7 @@ def dec2bin(num):
 			res = '0' + res
 	return res
 
-#permutation
+#Permutation Options
 
 def permute (k, arr, n):
     perm=""
@@ -83,30 +85,8 @@ def permute (k, arr, n):
         perm=perm+k[arr[i]-1]
     return perm
 
-def permuted_choice_2(k,contr):
     
-    def contract(k):
-        n = len (k)
-        
-        target = n-1
-        res=k.copy()
-        
-        posit= res.index(target)
-        res[posit]=res[target]
-        return res[:-1]
-    
-    def iterated(k, contr): #Apply (contr) sequential contractions to the permutation
-        
-        res = k.copy()
-        
-        for z in range (contr):
-            res = contract(res)
-            
-        return res  
-    
-    return(iterated(k,contr))
-    
-    
+#Left turn Module    
 
 #Left shift by n shifts
 
@@ -116,7 +96,7 @@ def leftie(k,finalshift):
     for i in range(finalshift): #shifting by amount of given shifts
         for j in range (1,len(k)):#for every letter in string k
             storage = storage+k[j] #Add the current letter to what storage already has
-        storage=storage + k[0] #Inverse initial perm
+        storage=storage + k[0] 
         k=storage #set the current string to the one we made
         storage = "" #Reset storage
         
@@ -134,6 +114,9 @@ def xor (string1,string2):
             final=final+"1"
             
     return final
+
+
+#Permutation table Module
 
 initial_perm = [58, 50, 42, 34, 26, 18, 10, 2,
 				60, 52, 44, 36, 28, 20, 12, 4,
@@ -215,13 +198,16 @@ final_perm = [40, 8, 48, 16, 56, 24, 64, 32,
 
 #In DES tables are static and do not change, independently of the written message. Thus we take these literlly.
 
+
+#Encryption module 
+
 def encryption(pt,rkb,rk):
     
     #first permutation
     
     pt=hex2bin(pt)
     pt=permute(pt,initial_perm,64)
-    print("After initial perm: ", bin2hex(pt))
+    #print("After initial perm: ", bin2hex(pt))
     
     #Splitting 
     
@@ -255,8 +241,9 @@ def encryption(pt,rkb,rk):
         lft=right
         right=new_right
         
-        print("Round ", i + 1, " ", bin2hex(lft),
-			" ", bin2hex(right), " ", rk[i])
+        
+        #print("Round ", i + 1, " ", bin2hex(lft),
+		#	" ", bin2hex(right), " ", rk[i])
             
         #combine
         
@@ -267,13 +254,25 @@ def encryption(pt,rkb,rk):
         
     cipher_text = permute(comb, final_perm, 64)
     return cipher_text
+
+def encrypt_message(message, rkb, rk):
+    if len(message) % 8 != 0:
+        raise ValueError("Message length must be a multiple of 8 bytes")
+
+    for i in range(0, len(message), 8):
+        block = message[i:i+8]
+
+        # Convert 8 ASCII characters into 16 hexadecimal digits
+        block_hex = block.encode("ascii").hex().upper()
+
+        # Encrypt the 64-bit block
+        encryption(block_hex, rkb, rk)
             
 plaintxt = "0123456789ABCDEF"
 key = "133457799BBCDFF1"
 
 hexed= plaintxt
 
-print ((hexed))
 
 
 keyparity = [57, 49, 41, 33, 25, 17, 9,
@@ -318,18 +317,125 @@ for i in range (0,16):
     
     rkb.append(round_key)
     rk.append(bin2hex(round_key))
-    
-    
+  
+  
+from Crypto.Cipher import DES
+
+from Crypto.Util.Padding import pad
+
+#Running
 print("Encryption")
 cipher_text = bin2hex(encryption(hexed, rkb, rk))
+
+cypher2=DES.new(b'12345678', DES.MODE_ECB)
+
+Enc= cypher2.encrypt(hexed.encode("ascii"))
+
 print("Cipher Text : ", cipher_text)
+print("Library Text : ", cipher_text)
+
 
 print("Decryption")
 rkb_rev = rkb[::-1]
 rk_rev = rk[::-1]
 text = bin2hex(encryption(cipher_text, rkb_rev, rk_rev))
+text2 = cypher2.decrypt(Enc).decode("ascii").rstrip('\x00')
 print("Plain Text : ", text)
-       
+print ("Library Text : ", text2)
+
+
+
+
+
+
+
+def encrypt_message(message, rkb, rk):
+
+    if len(message) % 8 != 0:
+        raise ValueError("Message length must be a multiple of 8 bytes")
+
+    for i in range(0, len(message), 8):
+
+        block = message[i:i+8]
+
+        # Convert 8 ASCII characters into hexadecimal
+        block_hex = block.encode("ascii").hex().upper()
+
+        # Encrypt the 64-bit block
+        encryption(block_hex, rkb, rk)
+
+"""
+# BENCHMARKING
+
+import random
+import string
+import time
+
+from Crypto.Cipher import DES
+
+from Crypto.Util.Padding import pad
+
+
+sizes = [2**10, 2**11, 2**12, 2**13, 2**14,
+         2**15, 2**16, 2**17, 2**18, 2**19,
+         2**20, 2**21, 2**22, 2**23, 2**24,
+         2**25, 2**26]
+
+characters = string.ascii_uppercase + string.digits
+
+results = []
+
+des_key = b'12345678'
+
+for size in sizes:
+    
+    
+
+    print(f"\nTesting message size: {size} bytes")
+
+    # Generate random message (outside timed section)
+    message = ''.join(random.choices(characters, k=size))
+
+    
+    padded = pad(message.encode("ascii"), DES.block_size)
+    
+    cypher = DES.new(des_key, DES.MODE_ECB)
+    # Start measuring
+    start = time.perf_counter()
+    
+
+    #encrypt_message(message, rkb, rk)
+    
+    Enc= cypher.encrypt(padded)
+    
+    # Stop measuring
+    end = time.perf_counter()
+
+    # Calculate metrics
+    elapsed = end - start
+    throughput = len(padded) / elapsed
+
+    results.append((size, elapsed, throughput))
+
+    print(f"Encryption time: {elapsed:.4f} seconds")
+    print(f"Throughput: {throughput / 1024:.2f} KB/s")
+    print(f"Throughput: {throughput / (1024**2):.4f} MB/s")
+
+    del message, padded, Enc
+
+
+# FINAL RESULTS
+
+print("\n========== FINAL RESULTS ==========")
+
+print(f"{'Size (bytes)':<18}{'Time (s)':<18}{'Throughput (MB/s)':<20}")
+
+for size, elapsed, throughput in results:
+
+    print(f"{size:<18}{elapsed:<18.4f}{throughput / (1024**2):<20.4f}")
+
+    
+"""
     
 
         
